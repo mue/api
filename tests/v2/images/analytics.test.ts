@@ -55,6 +55,7 @@ describe('GET /v2/images/:id/stats', () => {
 
   it('returns the stored totals', async () => {
     seed(sqlite, 'image_analytics', [{ image_id: 'img-a', views: 7, downloads: 3, hearts: 1 }]);
+
     const res = await app.request('/v2/images/img-a/stats', {}, env);
     expect(await res.json()).toEqual({ downloads: 3, hearts: 1, views: 7 });
   });
@@ -88,6 +89,7 @@ describe('GET /v2/images/trending', () => {
 
     const res = await app.request('/v2/images/trending?limit=2', {}, env);
     const body = await res.json<{ data: { id: string; downloads: number }[] }>();
+
     expect(body.data.map((img) => img.id)).toEqual(['img-b', 'img-a']);
     expect(body.data[0].downloads).toBe(10);
   });
@@ -109,6 +111,7 @@ describe('GET /v2/images/random', () => {
 
     const res = await app.request('/v2/images/random?categories=nature&exclude=1,2', {}, env);
     const body = await res.json<{ id: string; file: string }>();
+
     expect(body.id).toBe('img-c');
     expect(body.file).toBe('https://cdn.muetab.com/img/fhd/img-c.webp?v=1');
   });
@@ -132,6 +135,7 @@ describe('GET /v2/images/random', () => {
 describe('GET /images/random (v1)', () => {
   it('returns an image from a random category', async () => {
     env.cache.get.mockResolvedValue([{ name: 'nature', count: 3 }]);
+
     const res = await app.request('/images/random?exclude=2,3', {}, env);
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -151,6 +155,7 @@ describe('GET /v2/images/random with a long exclude list', () => {
   it('handles more excluded puns than D1’s parameter limit', async () => {
     const exclude = [1, 2, ...Array.from({ length: 150 }, (_, i) => 100 + i)].join(',');
     const res = await app.request(`/v2/images/random?exclude=${exclude}`, {}, env);
+
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ id: 'img-c' });
   });
@@ -159,6 +164,7 @@ describe('GET /v2/images/random with a long exclude list', () => {
     env.cache.get.mockResolvedValue([{ name: 'nature', count: 3 }]);
     const exclude = [1, 2, ...Array.from({ length: 150 }, (_, i) => 100 + i)].join(',');
     const res = await app.request(`/images/random?exclude=${exclude}`, {}, env);
+
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ file: expect.stringContaining('img-c') });
   });

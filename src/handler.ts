@@ -33,7 +33,7 @@ app.use('*', async (c, next) => {
 app.use(
   '*',
   cache({
-    cacheControl: 'public, s-maxage=86400, max-age=3600, stale-while-revalidate=3600',
+    cacheControl: 'public, s-maxage=3600, max-age=3600, stale-while-revalidate=3600',
     cacheName: 'api',
     wait: true,
   }),
