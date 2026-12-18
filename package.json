@@ -2,23 +2,27 @@
   "name": "mue-api",
   "private": true,
   "description": "API for Mue, a new tab extension.",
+  "type": "module",
   "repository": {
     "url": "github:mue/api"
   },
   "homepage": "https://api.muetab.com",
   "author": "The Mue Authors (https://github.com/mue/api/graphs/contributors)",
   "license": "MIT",
-  "main": "src/",
+  "main": "src/index.ts",
   "version": "1.7.0",
   "scripts": {
     "deploy": "wrangler deploy",
     "start": "wrangler dev",
     "dev": "wrangler dev",
-    "lint": "eslint .",
-    "lint:fix": "eslint --fix .",
-    "pretty": "prettier --write .",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "test:coverage": "bun test --coverage"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
@@ -26,13 +30,13 @@
     "hono": "^5.0.3"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "globals": "^17.15.0",
-    "prettier": "^3.10.3",
-    "vitest": "^5.1.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@supabase/supabase-js": "^2.120.1",
+    "@types/bun": "^1.4.5",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2",
     "wrangler": "^4.175.0"
   }
 }
