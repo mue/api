@@ -4,6 +4,7 @@
 .claude/
 .history/
 .wrangler/
+coverage/
 migrations/
 node_modules/
 

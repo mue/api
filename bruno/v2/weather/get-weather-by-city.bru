@@ -2,10 +2,13 @@ meta {
   name: Get Weather by City
   type: http
   seq: 5
+  tags: [
+    needs-secrets
+  ]
 }
 
 get {
-  url: {{baseUrl}}/v2/weather
+  url: {{baseUrl}}/v2/weather?city=London
   body: none
   auth: none
 }
