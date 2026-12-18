@@ -1,31 +1,19 @@
-import { describe, it, expect, mock, afterEach, type Mock } from 'bun:test';
-import { stubFetch } from './helpers';
+import type { Database } from 'bun:sqlite';
+import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 
-await mock.module('@/db', () => ({
-  getDB: mock(() => ({})),
-}));
+import app from '@/handler';
 
-const { default: app } = await import('@/handler');
-const { getDB } = await import('@/db');
+import { createEnv, seed, stubFetch } from './helpers';
 
-const mockEnv = {
-  OPENWEATHER_TOKEN: 'test-token',
-  UNSPLASH_TOKEN: 'test-token',
-  MAPBOX_TOKEN: 'test-token',
-  PEXELS_TOKEN: 'test-token',
-  SPONSORS_NAME: 'mue',
-  UNSPLASH_REFERRAL: 'mue',
-  PEXELS_COLLECTION: 'test',
-  cache: {
-    get: mock().mockResolvedValue(null),
-    put: mock().mockResolvedValue(undefined),
-  },
-  DB: {},
-};
+let mockEnv: ReturnType<typeof createEnv>['env'];
+let sqlite: Database;
+
+beforeEach(() => {
+  ({ env: mockEnv, sqlite } = createEnv());
+});
 
 afterEach(() => {
   mock.restore();
-  mockEnv.cache.get.mockReset().mockResolvedValue(null);
 });
 
 // ---------------------------------------------------------------------------
@@ -183,7 +171,7 @@ describe('GET /v2/images/random — validation', () => {
 
 describe('GET /v2/images/random — location parsing', () => {
   const baseRow = {
-    blurHash: 'abc123',
+    blur_hash: 'abc123',
     camera: 'Canon EOS R5',
     category: 'nature',
     colour: '#123456',
@@ -193,27 +181,15 @@ describe('GET /v2/images/random — location parsing', () => {
     pun: 1,
   };
 
-  function mockDbWithRow(row: Record<string, unknown>) {
-    const db = {
-      select: mock().mockReturnThis(),
-      from: mock().mockReturnThis(),
-      leftJoin: mock().mockReturnThis(),
-      where: mock().mockReturnThis(),
-      groupBy: mock().mockReturnThis(),
-      orderBy: mock().mockReturnThis(),
-      limit: mock().mockResolvedValue([row]),
-    };
-    (getDB as Mock<typeof getDB>).mockReturnValueOnce(db as unknown as ReturnType<typeof getDB>);
-    return db;
-  }
-
   it('parses JSON locationData into numeric latitude and longitude', async () => {
     mockEnv.cache.get.mockResolvedValueOnce([{ name: 'nature', count: 5 }]);
-    mockDbWithRow({
-      ...baseRow,
-      locationData: '{"latitude":53.739569,"longitude":-0.331025}',
-      locationName: 'Hull, UK',
-    });
+    seed(sqlite, 'images', [
+      {
+        ...baseRow,
+        location_data: '{"latitude":53.739569,"longitude":-0.331025}',
+        location_name: 'Hull, UK',
+      },
+    ]);
 
     const res = await app.request('/v2/images/random', {}, mockEnv);
     expect(res.status).toBe(200);
@@ -225,7 +201,7 @@ describe('GET /v2/images/random — location parsing', () => {
 
   it('returns null coordinates when locationData is null', async () => {
     mockEnv.cache.get.mockResolvedValueOnce([{ name: 'nature', count: 5 }]);
-    mockDbWithRow({ ...baseRow, locationData: null, locationName: null });
+    seed(sqlite, 'images', [{ ...baseRow, location_data: null, location_name: null }]);
 
     const res = await app.request('/v2/images/random', {}, mockEnv);
     expect(res.status).toBe(200);
@@ -621,15 +597,16 @@ describe('GET /v2/marketplace/item/:category/:item/related', () => {
 
 describe('random endpoints are not cached', () => {
   it('GET /quotes/random (v1) sends Cache-Control: no-store', async () => {
-    const row = { id: 'q1', quote: 'Hello', author: 'Someone', language: 'English' };
-    const db = {
-      select: mock().mockReturnThis(),
-      from: mock().mockReturnThis(),
-      where: mock().mockReturnThis(),
-      orderBy: mock().mockReturnThis(),
-      limit: mock().mockResolvedValue([row]),
+    const row = {
+      author: 'Someone',
+      authorOccupation: null,
+      id: 'q1',
+      language: 'English',
+      quote: 'Hello',
     };
-    (getDB as Mock<typeof getDB>).mockReturnValueOnce(db as unknown as ReturnType<typeof getDB>);
+    seed(sqlite, 'old_quotes', [
+      { id: 'q1', quote: 'Hello', author: 'Someone', language: 'English' },
+    ]);
 
     const res = await app.request('/quotes/random', {}, mockEnv);
     expect(res.status).toBe(200);
