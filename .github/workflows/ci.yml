@@ -27,3 +27,31 @@ jobs:
 
       - name: Test
         run: bun test
+
+  e2e:
+    runs-on: ubuntu-latest
+    name: End-to-end (Bruno)
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Set up local database
+        run: bun run db:setup:local
+
+      - name: Start API
+        run: |
+          bunx wrangler dev --port 8787 > wrangler.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://localhost:8787/ > /dev/null; do sleep 1; done'
+
+      # Requests tagged needs-secrets call Unsplash, OpenWeather and Mapbox, which need API tokens.
+      - name: Run Bruno collection
+        working-directory: bruno
+        run: bunx bru run --env local --exclude-tags=needs-secrets
+
+      - name: Show API logs
+        if: failure()
+        run: cat wrangler.log

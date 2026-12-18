@@ -22,7 +22,10 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "test:watch": "bun test --watch",
-    "test:coverage": "bun test --coverage"
+    "test:coverage": "bun test --coverage",
+    "test:e2e": "cd bruno && bru run --env local --exclude-tags=needs-secrets",
+    "test:e2e:all": "cd bruno && bru run --env local",
+    "db:setup:local": "wrangler d1 migrations apply mue-content --local && wrangler d1 execute mue-content --local --file=bruno/seed.sql"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
@@ -33,6 +36,7 @@
     "@cloudflare/workers-types": "^5.20261217.1",
     "@supabase/supabase-js": "^2.120.1",
     "@types/bun": "^1.4.5",
+    "@usebruno/cli": "^4.4.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.1.2000",

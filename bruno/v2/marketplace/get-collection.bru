@@ -16,8 +16,8 @@ tests {
   });
 
   test("has collection fields", function() {
-    expect(res.body).to.have.property("display_name");
-    expect(res.body).to.have.property("items");
-    expect(res.body.items).to.be.an("array");
+    expect(res.body.data).to.have.property("display_name");
+    expect(res.body.data).to.have.property("items");
+    expect(res.body.data.items).to.be.an("array");
   });
 }

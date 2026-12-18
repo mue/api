@@ -2,10 +2,13 @@ meta {
   name: Get Weather by Coordinates
   type: http
   seq: 6
+  tags: [
+    needs-secrets
+  ]
 }
 
 get {
-  url: {{baseUrl}}/v2/weather
+  url: {{baseUrl}}/v2/weather?lat=51.5074&lon=-0.1278
   body: none
   auth: none
 }

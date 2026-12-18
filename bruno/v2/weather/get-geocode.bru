@@ -2,10 +2,13 @@ meta {
   name: Geocode City
   type: http
   seq: 2
+  tags: [
+    needs-secrets
+  ]
 }
 
 get {
-  url: {{baseUrl}}/v2/geocode
+  url: {{baseUrl}}/v2/geocode?q=London
   body: none
   auth: none
 }

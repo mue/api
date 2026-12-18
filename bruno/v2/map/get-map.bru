@@ -2,10 +2,13 @@ meta {
   name: Get Static Map
   type: http
   seq: 1
+  tags: [
+    needs-secrets
+  ]
 }
 
 get {
-  url: {{baseUrl}}/v2/map
+  url: {{baseUrl}}/v2/map?latitude=51.5074&longitude=-0.1278
   body: none
   auth: none
 }

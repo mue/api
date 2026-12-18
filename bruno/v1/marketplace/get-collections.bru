@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/marketplace/collections
+  url: {{baseUrl}}/collections
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ tests {
   });
 
   test("returns an array", function() {
-    expect(res.body).to.be.an("array");
-    expect(res.body.length).to.be.greaterThan(0);
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(0);
   });
 }

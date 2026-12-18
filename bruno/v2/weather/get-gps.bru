@@ -2,10 +2,13 @@ meta {
   name: Reverse Geocode (GPS)
   type: http
   seq: 1
+  tags: [
+    needs-secrets
+  ]
 }
 
 get {
-  url: {{baseUrl}}/v2/gps
+  url: {{baseUrl}}/v2/gps?latitude=51.5074&longitude=-0.1278
   body: none
   auth: none
 }

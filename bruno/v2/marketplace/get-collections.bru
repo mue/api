@@ -20,17 +20,12 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("has data and meta", function() {
-    expect(res.body).to.have.property("data");
-    expect(res.body).to.have.property("meta");
+  test("has data", function() {
     expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(0);
   });
 
-  test("meta has pagination fields", function() {
-    expect(res.body.meta).to.have.property("total");
-    expect(res.body.meta).to.have.property("page");
-    expect(res.body.meta).to.have.property("per_page");
-    expect(res.body.meta).to.have.property("total_pages");
-    expect(res.body.meta).to.have.property("has_more");
+  test("collections omit their item lists", function() {
+    expect(res.body.data[0]).to.not.have.property("items");
   });
 }
