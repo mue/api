@@ -262,5 +262,7 @@ export async function getRandom(c: Context<AppEnv>) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  return c.json({ data: count === 1 ? shuffled[0] : shuffled.slice(0, count) });
+  return c.json({ data: count === 1 ? shuffled[0] : shuffled.slice(0, count) }, 200, {
+    'Cache-Control': 'no-store',
+  });
 }

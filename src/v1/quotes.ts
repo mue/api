@@ -42,5 +42,5 @@ export default new Hono<AppEnv>()
       .limit(1)
       .then((rows) => rows[0]);
 
-    return c.json(data);
+    return c.json(data, 200, { 'Cache-Control': 'no-store' });
   });

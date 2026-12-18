@@ -193,7 +193,7 @@ export default new Hono<AppEnv>()
     });
 
     return c.json(data, 200, {
-      'Cache-Control': 'public, s-max-age=604800, max-age=86400, stale-while-revalidate=86400',
+      'Cache-Control': 'public, s-maxage=604800, max-age=86400, stale-while-revalidate=86400',
     });
   })
   .get(

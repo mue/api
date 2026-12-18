@@ -614,3 +614,48 @@ describe('GET /v2/marketplace/item/:category/:item/related', () => {
     expect(res.status).toBe(404);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Random endpoints must never be cached, or every client gets the same result
+// ---------------------------------------------------------------------------
+
+describe('random endpoints are not cached', () => {
+  it('GET /quotes/random (v1) sends Cache-Control: no-store', async () => {
+    const row = { id: 'q1', quote: 'Hello', author: 'Someone', language: 'English' };
+    const db = {
+      select: mock().mockReturnThis(),
+      from: mock().mockReturnThis(),
+      where: mock().mockReturnThis(),
+      orderBy: mock().mockReturnThis(),
+      limit: mock().mockResolvedValue([row]),
+    };
+    (getDB as Mock<typeof getDB>).mockReturnValueOnce(db as unknown as ReturnType<typeof getDB>);
+
+    const res = await app.request('/quotes/random', {}, mockEnv);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(row);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it.each(['/v2/marketplace/random', '/v2/marketplace/random/photo_packs'])(
+    'GET %s sends Cache-Control: no-store',
+    async (path) => {
+      mockEnv.cache.get.mockImplementation((key: string) =>
+        Promise.resolve(key === 'v2_manifest' ? relatedManifest : null),
+      );
+      const res = await app.request(path, {}, mockEnv);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+    },
+  );
+});
+
+describe('GET /v2/images/unsplash/topics', () => {
+  it('uses the standard s-maxage directive', async () => {
+    stubFetch(mock().mockResolvedValue({ ok: true, json: mock().mockResolvedValue([]) }));
+    const res = await app.request('/v2/images/unsplash/topics', {}, mockEnv);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=604800');
+    expect(res.headers.get('Cache-Control')).not.toContain('s-max-age');
+  });
+});
