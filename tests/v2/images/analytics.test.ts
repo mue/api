@@ -146,3 +146,20 @@ describe('GET /images/random (v1)', () => {
     expect(await res.json()).toEqual(['nature']);
   });
 });
+
+describe('GET /v2/images/random with a long exclude list', () => {
+  it('handles more excluded puns than D1’s parameter limit', async () => {
+    const exclude = [1, 2, ...Array.from({ length: 150 }, (_, i) => 100 + i)].join(',');
+    const res = await app.request(`/v2/images/random?exclude=${exclude}`, {}, env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: 'img-c' });
+  });
+
+  it('handles it on the v1 route too', async () => {
+    env.cache.get.mockResolvedValue([{ name: 'nature', count: 3 }]);
+    const exclude = [1, 2, ...Array.from({ length: 150 }, (_, i) => 100 + i)].join(',');
+    const res = await app.request(`/images/random?exclude=${exclude}`, {}, env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ file: expect.stringContaining('img-c') });
+  });
+});

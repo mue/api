@@ -134,3 +134,27 @@ describe('GET /v2/marketplace/random', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('include_analytics with many items', () => {
+  it('attaches analytics for categories larger than D1’s parameter limit', async () => {
+    const names = Array.from({ length: 150 }, (_, i) => `pack-${i}`);
+    serveManifest(env, {
+      ...manifest,
+      photo_packs: Object.fromEntries(
+        names.map((name) => [name, { ...manifest.photo_packs.coastal, id: `id-${name}`, name }]),
+      ),
+    });
+    seed(sqlite, 'marketplace_analytics', [
+      { item_id: 'pack-149', category: 'photo_packs', views: 9, downloads: 1 },
+    ]);
+
+    const res = await app.request(
+      '/v2/marketplace/items/photo_packs?include_analytics=true&per_page=100',
+      {},
+      env,
+    );
+    const body = await res.json<{ data: Record<string, unknown>[] }>();
+    expect(body.data.find((item) => item.name === 'pack-149')).toMatchObject({ views: 9 });
+    expect(body.data.find((item) => item.name === 'pack-0')).toMatchObject({ views: 0 });
+  });
+});

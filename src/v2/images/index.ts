@@ -1,8 +1,9 @@
 import { Hono, type Context } from 'hono';
 import { validator } from 'hono/validator';
 
-import { count, desc, and, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
+import { count, desc, and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
+import { notInList } from '@/db';
 import { images, imageAnalytics } from '@/db/schema';
 
 import sizes from '@/util/sizes';
@@ -117,7 +118,7 @@ export default new Hono<AppEnv>()
       }
 
       if (excludeList.length > 0) {
-        conditions.push(notInArray(images.pun, excludeList));
+        conditions.push(notInList(images.pun, excludeList));
       }
 
       const data = await db

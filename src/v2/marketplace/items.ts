@@ -1,7 +1,5 @@
 import type { Context } from 'hono';
 
-import { inArray } from 'drizzle-orm';
-
 import paginate from '@/util/pagination';
 import { safeFetchJson } from '@/util/fetch';
 import { MARKETPLACE_DATA } from '@/constants';
@@ -14,6 +12,7 @@ import {
   applySorting,
 } from '@/v2/marketplace/utils';
 
+import { inList } from '@/db';
 import { marketplaceAnalytics } from '@/db/schema';
 
 import type { AppEnv, ManifestItem } from '@/types';
@@ -109,7 +108,7 @@ export async function getItems(c: Context<AppEnv>) {
             views: marketplaceAnalytics.views,
           })
           .from(marketplaceAnalytics)
-          .where(inArray(marketplaceAnalytics.itemId, itemIds));
+          .where(inList(marketplaceAnalytics.itemId, itemIds));
 
         if (analyticsData) {
           const analyticsMap = new Map(
