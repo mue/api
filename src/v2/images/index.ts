@@ -33,6 +33,14 @@ const KV_TTL = 86400;
 
 type CountRow = { count: number; name: string | null };
 
+/** The database holds both `{"latitude":1,"longitude":2}` and plain `1,2`. */
+function parseLocationData(value: string | null) {
+  if (!value) return null;
+  if (value.startsWith('{')) return JSON.parse(value);
+  const [latitude, longitude] = value.split(',').map(Number);
+  return { latitude, longitude };
+}
+
 async function getCachedRows(
   c: Context<AppEnv>,
   kvKey: string,
@@ -161,7 +169,7 @@ export default new Hono<AppEnv>()
 
       const format = c.req.header('accept')?.includes('avif') ? 'avif' : 'webp';
       const quality = sizes[c.req.query('quality') ?? ''] ?? 'fhd';
-      const locationData = data.locationData ? JSON.parse(data.locationData) : null;
+      const locationData = parseLocationData(data.locationData);
 
       return c.json(
         {

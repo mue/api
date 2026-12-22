@@ -199,6 +199,24 @@ describe('GET /v2/images/random — location parsing', () => {
     expect(body.location.name).toBe('Hull, UK');
   });
 
+  it('parses "lat,lng" locationData into numeric latitude and longitude', async () => {
+    mockEnv.cache.get.mockResolvedValueOnce([{ name: 'nature', count: 5 }]);
+    seed(sqlite, 'images', [
+      {
+        ...baseRow,
+        location_data: '53.739569,-0.331025',
+        location_name: 'Hull, UK',
+      },
+    ]);
+
+    const res = await app.request('/v2/images/random', {}, mockEnv);
+    expect(res.status).toBe(200);
+    const body = await res.json<{ location: Record<string, unknown> }>();
+    expect(body.location.latitude).toBe(53.739569);
+    expect(body.location.longitude).toBe(-0.331025);
+    expect(body.location.name).toBe('Hull, UK');
+  });
+
   it('returns null coordinates when locationData is null', async () => {
     mockEnv.cache.get.mockResolvedValueOnce([{ name: 'nature', count: 5 }]);
     seed(sqlite, 'images', [{ ...baseRow, location_data: null, location_name: null }]);
