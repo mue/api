@@ -1,6 +1,11 @@
 import type { Context } from 'hono';
 
-import { getCategory, getManifestCached, getSearchIndex } from '@/v2/marketplace/utils';
+import {
+  getCategory,
+  getManifestCached,
+  getSearchIndex,
+  wantsWidgets,
+} from '@/v2/marketplace/utils';
 
 import { MARKETPLACE_DATA } from '@/constants';
 
@@ -18,7 +23,11 @@ export async function search(
     .split(/\s+/)
     .filter((term) => term.length > 0);
 
-  const results = searchIndex.items
+  const items = wantsWidgets(c)
+    ? [...searchIndex.items, ...(searchIndex.widgets ?? [])]
+    : searchIndex.items;
+
+  const results = items
     .map((item) => {
       let score = 0;
 

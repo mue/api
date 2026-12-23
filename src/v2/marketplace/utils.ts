@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { safeFetchJson } from '@/util/fetch';
 import { MARKETPLACE_DATA } from '@/constants';
 
-import type { AppEnv, Manifest, ManifestItem, SearchIndexItem, Stats } from '@/types';
+import type { AppEnv, ItemCategory, Manifest, ManifestItem, SearchIndex, Stats } from '@/types';
 
 interface FilterQuery {
   tags?: string;
@@ -23,6 +23,13 @@ interface SortQuery {
   sort?: string;
   order?: string;
 }
+
+export const CATEGORIES: ItemCategory[] = [
+  'preset_settings',
+  'photo_packs',
+  'quote_packs',
+  'widgets',
+];
 
 const MANIFEST_KV_KEY = 'v2_manifest';
 const MANIFEST_KV_TTL = 300;
@@ -93,14 +100,61 @@ export async function getManifestCached(c: Context<AppEnv>): Promise<Manifest> {
   return manifest;
 }
 
+// Mue 7.x can't install widgets, so lists that mix categories only have them when asked for.
+export function wantsWidgets(c: Context<AppEnv>): boolean {
+  return c.get('version') === 2 && (c.req.query('features') ?? '').split(',').includes('widgets');
+}
+
+const isWidget = (path: string) => path.startsWith('widgets/');
+
+export function withoutWidgets(manifest: Manifest): Manifest {
+  const { widgets, ...rest } = manifest;
+  const paths = Object.entries(manifest._id_index ?? {});
+  const curators = Object.entries(manifest.curators ?? {});
+
+  const collections = Object.entries(manifest.collections ?? {}).flatMap(([name, collection]) => {
+    const items = collection.items?.filter((path) => !isWidget(path));
+
+    if (!items || items.length === collection.items!.length) {
+      return [[name, collection] as const];
+    }
+
+    return items.length
+      ? [[name, { ...collection, items, item_count: items.length }] as const]
+      : [];
+  });
+
+  return {
+    ...rest,
+    _id_index: Object.fromEntries(paths.filter(([, path]) => !isWidget(path))),
+    collections: Object.fromEntries(collections),
+    curators: Object.fromEntries(
+      curators
+        .map(([name, items]) => [name, items.filter((path) => !isWidget(path))] as const)
+        .filter(([name, items]) => items.length || !manifest.curators[name].length),
+    ),
+  };
+}
+
+// the manifest for lists that mix categories
+export async function getMixedManifest(c: Context<AppEnv>): Promise<Manifest> {
+  const manifest = await getManifestCached(c);
+  return wantsWidgets(c) ? manifest : withoutWidgets(manifest);
+}
+
+// the manifest for requests that name an item or a category, which v1 never had widgets in
+export async function getNamedManifest(c: Context<AppEnv>): Promise<Manifest> {
+  const manifest = await getManifestCached(c);
+  return c.get('version') === 2
+    ? { ...manifest, widgets: manifest.widgets ?? {} }
+    : withoutWidgets(manifest);
+}
+
 export async function getSearchIndex() {
-  const index = await safeFetchJson<{ items: SearchIndexItem[] } | null>(
-    `${MARKETPLACE_DATA}/search-index.json`,
-    {
-      cf: CACHE_CONFIG.search,
-      signal: AbortSignal.timeout(5000),
-    },
-  );
+  const index = await safeFetchJson<SearchIndex | null>(`${MARKETPLACE_DATA}/search-index.json`, {
+    cf: CACHE_CONFIG.search,
+    signal: AbortSignal.timeout(5000),
+  });
 
   if (!index || !Array.isArray(index.items)) {
     throw new HTTPException(503, { message: 'Search index is currently unavailable' });

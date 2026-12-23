@@ -1,12 +1,14 @@
 import type { Context } from 'hono';
 
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, ne, sql } from 'drizzle-orm';
 
 import {
   getCategory,
   getManifestCached,
+  getNamedManifest,
   getStats,
   resolveIdentifier,
+  wantsWidgets,
 } from '@/v2/marketplace/utils';
 
 import { marketplaceAnalytics } from '@/db/schema';
@@ -14,7 +16,7 @@ import { marketplaceAnalytics } from '@/db/schema';
 import type { AppEnv, ItemCategory } from '@/types';
 
 export async function incrementItemView(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getNamedManifest(c);
   const db = c.get('db');
 
   const category = c.req.param('category');
@@ -62,7 +64,7 @@ export async function incrementItemView(c: Context<AppEnv>) {
 }
 
 export async function incrementItemDownload(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getNamedManifest(c);
   const db = c.get('db');
 
   const category = c.req.param('category');
@@ -112,8 +114,8 @@ export async function incrementItemDownload(c: Context<AppEnv>) {
 }
 
 export async function getGlobalStats(c: Context<AppEnv>) {
-  const stats = await getStats();
-  return c.json({ data: stats });
+  const { recent_widgets, ...stats } = await getStats();
+  return c.json({ data: wantsWidgets(c) ? { ...stats, recent_widgets } : stats });
 }
 
 export async function getCategoryStats(
@@ -121,7 +123,7 @@ export async function getCategoryStats(
 ) {
   const { category } = c.req.valid('param');
   const manifest = await getManifestCached(c);
-  const items = Object.values(manifest[category]);
+  const items = Object.values(manifest[category] ?? {});
 
   const stats = {
     authors: new Set(items.map((item) => item.author)).size,
@@ -162,9 +164,13 @@ export async function getTrending(c: Context<AppEnv>) {
       .orderBy(desc(weightedScore))
       .limit(limit);
 
-    analyticsData = await (category
-      ? query.where(eq(marketplaceAnalytics.category, category))
-      : query);
+    if (category) {
+      analyticsData = await query.where(eq(marketplaceAnalytics.category, category));
+    } else {
+      analyticsData = await (wantsWidgets(c)
+        ? query
+        : query.where(ne(marketplaceAnalytics.category, 'widgets')));
+    }
   } catch {
     return c.json({ error: 'Failed to fetch trending items' }, 500);
   }
@@ -192,9 +198,16 @@ export async function getRecent(c: Context<AppEnv>) {
   const limit = Math.min(100, Math.max(1, parseInt(c.req.query('limit') ?? '') || 20));
   const category = c.req.query('category');
 
+  const recentWidgets = stats.recent_widgets ?? [];
   let recentItems = stats.recent_items;
 
-  if (category) {
+  if (category === 'widgets') {
+    recentItems = recentWidgets;
+  } else if (wantsWidgets(c) && !category) {
+    recentItems = [...recentItems, ...recentWidgets].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    );
+  } else if (category) {
     recentItems = recentItems.filter((item) => item.type === category);
   }
 

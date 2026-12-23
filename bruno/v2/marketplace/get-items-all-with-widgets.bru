@@ -1,0 +1,25 @@
+meta {
+  name: Get Items (All Categories, With Widgets)
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/v2/marketplace/items/all?features=widgets
+  body: none
+  auth: none
+}
+
+params:query {
+  features: widgets
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("has data", function() {
+    expect(res.body.data.length).to.be.greaterThan(0);
+  });
+}

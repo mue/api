@@ -1,0 +1,22 @@
+meta {
+  name: Get Items (Widgets)
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/v2/marketplace/items/widgets
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("only has widgets", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.every((item) => item.type === "widgets")).to.equal(true);
+  });
+}

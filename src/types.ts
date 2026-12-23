@@ -48,9 +48,12 @@ export interface ManifestCollection {
   [key: string]: unknown;
 }
 
-export type ItemCategory = 'preset_settings' | 'photo_packs' | 'quote_packs';
+export type PackCategory = 'preset_settings' | 'photo_packs' | 'quote_packs';
+export type ItemCategory = PackCategory | 'widgets';
 
-export interface Manifest extends Record<ItemCategory, Record<string, ManifestItem>> {
+export interface Manifest extends Record<PackCategory, Record<string, ManifestItem>> {
+  // missing from manifests built before widgets existed
+  widgets?: Record<string, ManifestItem>;
   collections: Record<string, ManifestCollection>;
   curators: Record<string, string[]>;
   _id_index: Record<string, string>;
@@ -65,7 +68,13 @@ export interface SearchIndexItem {
   [key: string]: unknown;
 }
 
+export interface SearchIndex {
+  items: SearchIndexItem[];
+  widgets?: SearchIndexItem[];
+}
+
 export interface Stats {
   recent_items: ManifestItem[];
+  recent_widgets?: ManifestItem[];
   [key: string]: unknown;
 }

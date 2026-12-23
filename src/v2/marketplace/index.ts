@@ -19,9 +19,9 @@ import {
 } from '@/v2/marketplace/analytics';
 import { search, batchGetItems } from '@/v2/marketplace/search';
 
-import type { AppEnv, ItemCategory } from '@/types';
+import { CATEGORIES } from '@/v2/marketplace/utils';
 
-const VALID_CATEGORIES: string[] = ['preset_settings', 'photo_packs', 'quote_packs'];
+import type { AppEnv, ItemCategory } from '@/types';
 
 const validateLimit = validator('query', (query, c) => {
   const value = query as Record<string, string | undefined>;
@@ -93,7 +93,7 @@ export default new Hono<AppEnv>()
   .get(
     '/stats/category/:category',
     validator('param', (value, c) => {
-      if (!VALID_CATEGORIES.includes(value.category)) {
+      if (!(CATEGORIES as string[]).includes(value.category)) {
         return c.json({ error: 'Invalid category' }, 404);
       }
 

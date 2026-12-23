@@ -8,6 +8,7 @@ import { timeout } from 'hono/timeout';
 import { trimTrailingSlash } from 'hono/trailing-slash';
 import { HTTPException } from 'hono/http-exception';
 
+import { SHARE_HOST, SHARE_PAGE } from '@/constants';
 import { getDB } from '@/db';
 
 import v1 from '@/v1';
@@ -16,6 +17,15 @@ import v2 from '@/v2';
 import type { AppEnv } from '@/types';
 
 const app = new Hono<AppEnv>();
+
+// Share links keep the setup after the #, which browsers don't send but do carry across a redirect.
+app.use('*', async (c, next) => {
+  if (new URL(c.req.url).hostname === SHARE_HOST) {
+    return c.redirect(SHARE_PAGE);
+  }
+
+  await next();
+});
 
 app.use('*', cors({ origin: '*' }));
 app.use('*', requestId());

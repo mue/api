@@ -32,6 +32,17 @@ bun run test:e2e      # Bruno collection against the local server (needs `bun ru
 bun run test:e2e:all  # also the requests needing API tokens (needs a .dev.vars)
 ```
 
+## Marketplace widgets
+
+Mue 7.x can't install widgets, so `/v2/marketplace` leaves them out of every list that mixes
+categories. Add `features=widgets` to get them: `/v2/marketplace/items/all?features=widgets`. Asking
+for them by name, as in `/v2/marketplace/items/widgets`, always works.
+
+## Share links
+
+`share.muetab.com` sends everyone to `muetab.com/share`. The setup is after the `#`, which browsers
+keep across the redirect and never send here.
+
 ## Database
 
 The D1 schema lives in `db/` as numbered migrations, which the tests also load.

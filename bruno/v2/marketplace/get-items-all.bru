@@ -20,4 +20,8 @@ tests {
     expect(res.body.data).to.be.an("array");
     expect(res.body.data.length).to.be.greaterThan(0);
   });
+
+  test("has no widgets unless they are asked for", function() {
+    expect(res.body.data.some((item) => item.type === "widgets")).to.equal(false);
+  });
 }

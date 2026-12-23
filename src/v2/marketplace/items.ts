@@ -5,11 +5,16 @@ import { safeFetchJson } from '@/util/fetch';
 import { MARKETPLACE_DATA } from '@/constants';
 
 import {
+  CATEGORIES,
   getCategory,
   getManifestCached,
+  getMixedManifest,
+  getNamedManifest,
   resolveIdentifier,
   applyFilters,
   applySorting,
+  wantsWidgets,
+  withoutWidgets,
 } from '@/v2/marketplace/utils';
 
 import { inList } from '@/db';
@@ -18,7 +23,7 @@ import { marketplaceAnalytics } from '@/db/schema';
 import type { AppEnv, ManifestItem } from '@/types';
 
 export async function getItem(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getNamedManifest(c);
 
   const category = c.req.param('category');
   const resolved = category
@@ -70,19 +75,15 @@ export async function getItem(c: Context<AppEnv>) {
 export async function getItems(c: Context<AppEnv>) {
   let data: ManifestItem[];
 
-  const manifest = await getManifestCached(c);
+  const isMixed = c.req.param('category') === 'all';
+  const manifest = await (isMixed ? getMixedManifest(c) : getNamedManifest(c));
   const db = c.get('db');
   const query = c.req.query();
 
-  if (c.req.param('category') === 'all') {
-    data = [
-      ...Object.values(manifest.preset_settings).map((item) => ({
-        ...item,
-        type: 'preset_settings',
-      })),
-      ...Object.values(manifest.photo_packs).map((item) => ({ ...item, type: 'photo_packs' })),
-      ...Object.values(manifest.quote_packs).map((item) => ({ ...item, type: 'quote_packs' })),
-    ];
+  if (isMixed) {
+    data = CATEGORIES.flatMap((type) =>
+      Object.values(manifest[type] ?? {}).map((item) => ({ ...item, type })),
+    );
   } else {
     const category = getCategory(manifest, c.req.param('category')!);
     if (!category) {
@@ -151,18 +152,20 @@ export async function getItems(c: Context<AppEnv>) {
 }
 
 export async function getRelatedItems(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const everything = await getManifestCached(c);
 
   const category = c.req.param('category');
   const resolved = category
-    ? resolveIdentifier(manifest, c.req.param('item')!, category)
-    : resolveIdentifier(manifest, c.req.param('item')!);
+    ? resolveIdentifier(everything, c.req.param('item')!, category)
+    : resolveIdentifier(everything, c.req.param('item')!);
 
   if (!resolved) {
     return c.json({ error: 'Item Not Found' }, 404);
   }
 
   const { key: itemKey, category: resolvedCategory } = resolved;
+  const showsWidgets = wantsWidgets(c) || resolvedCategory === 'widgets';
+  const manifest = showsWidgets ? everything : withoutWidgets(everything);
   const item = getCategory(manifest, resolvedCategory)![itemKey];
 
   if (!item) {
@@ -188,8 +191,8 @@ export async function getRelatedItems(c: Context<AppEnv>) {
     }
   }
 
-  for (const category of ['preset_settings', 'photo_packs', 'quote_packs'] as const) {
-    for (const entry of Object.values(manifest[category])) {
+  for (const category of CATEGORIES) {
+    for (const entry of Object.values(manifest[category] ?? {})) {
       if (entry.author === item.author && entry.id !== item.id) {
         relatedByAuthor.add(entry.id);
       }
@@ -235,17 +238,13 @@ export async function getRelatedItems(c: Context<AppEnv>) {
 }
 
 export async function getRandom(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
   const category = c.req.param('category') || 'all';
+  const manifest = await (category === 'all' ? getMixedManifest(c) : getNamedManifest(c));
   const count = Math.min(parseInt(c.req.query('count') ?? '') || 1, 10);
 
   let items: ManifestItem[];
   if (category === 'all') {
-    items = [
-      ...Object.values(manifest.preset_settings),
-      ...Object.values(manifest.photo_packs),
-      ...Object.values(manifest.quote_packs),
-    ];
+    items = CATEGORIES.flatMap((type) => Object.values(manifest[type] ?? {}));
   } else {
     const categoryItems = getCategory(manifest, category);
     if (!categoryItems) {
@@ -261,7 +260,7 @@ export async function getRandom(c: Context<AppEnv>) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  return c.json({ data: count === 1 ? shuffled[0] : shuffled.slice(0, count) }, 200, {
+  return c.json({ data: count === 1 ? (shuffled[0] ?? null) : shuffled.slice(0, count) }, 200, {
     'Cache-Control': 'no-store',
   });
 }

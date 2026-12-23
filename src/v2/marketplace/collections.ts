@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 
 import paginate from '@/util/pagination';
 
-import { getCategory, getManifestCached, resolveIdentifier } from '@/v2/marketplace/utils';
+import { getCategory, getMixedManifest, resolveIdentifier } from '@/v2/marketplace/utils';
 import { safeFetchJson } from '@/util/fetch';
 
 import { MARKETPLACE_DATA } from '@/constants';
@@ -10,7 +10,7 @@ import { MARKETPLACE_DATA } from '@/constants';
 import type { AppEnv } from '@/types';
 
 export async function getCollection(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getMixedManifest(c);
 
   const resolved = resolveIdentifier(manifest, c.req.param('collection')!);
   if (!resolved || resolved.category !== 'collections') {
@@ -44,7 +44,7 @@ export async function getCollection(c: Context<AppEnv>) {
 }
 
 export async function getCollections(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getMixedManifest(c);
   const collections = Object.values(manifest.collections).map((collection) => {
     const { items, ...collectionWithoutItems } = collection;
     return collectionWithoutItems;
@@ -53,7 +53,7 @@ export async function getCollections(c: Context<AppEnv>) {
 }
 
 export async function getCurator(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getMixedManifest(c);
   const curatorName = decodeURIComponent(c.req.param('curator')!);
   const curator = manifest.curators[curatorName];
 
@@ -73,7 +73,7 @@ export async function getCurator(c: Context<AppEnv>) {
 }
 
 export async function getCurators(c: Context<AppEnv>) {
-  const manifest = await getManifestCached(c);
+  const manifest = await getMixedManifest(c);
   const curators = Object.keys(manifest.curators);
 
   return c.json({ data: paginate(curators, c.req.query()) });
