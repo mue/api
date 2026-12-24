@@ -2,6 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { describe, it, expect, mock, beforeEach, afterEach } from 'bun:test';
 
 import app from '@/handler';
+import type { ForecastDay } from '@/v2/weather/forecast';
 
 import { createEnv, seed, stubFetch, stubFetchJson } from '../helpers';
 
@@ -150,6 +151,58 @@ describe('weather', () => {
     const res = await app.request('/v2/gps?latitude=51.5&longitude=-0.12', {}, env);
     expect(await res.json()).toEqual([{ name: 'London' }]);
     expect(fetchSpy.mock.calls[0][0]).toContain('/geo/1.0/reverse?lat=51.5&lon=-0.12');
+  });
+});
+
+describe('GET /v2/forecast', () => {
+  const HOUR = 3600;
+  const timezone = 9 * HOUR;
+  const start = Math.ceil(Date.now() / 1000 / (3 * HOUR)) * 3 * HOUR;
+  const localDate = (seconds: number) =>
+    new Date((seconds + timezone) * 1000).toISOString().slice(0, 10);
+
+  const list = Array.from({ length: 40 }, (_, index) => {
+    const dt = start + index * 3 * HOUR;
+    const hour = new Date((dt + timezone) * 1000).getUTCHours();
+
+    return {
+      dt,
+      main: { temp_min: 270 + hour, temp_max: 280 + hour },
+      weather: [{ icon: Math.abs(hour - 12) <= 1 ? '10n' : '01n', description: `at ${hour}` }],
+      pop: hour >= 18 && hour < 21 ? 0.6 : 0,
+    };
+  });
+
+  it('sums up four whole days after today, by the calendar of the place', async () => {
+    const fetchSpy = stubFetchJson({ list, city: { timezone } });
+    const res = await app.request('/v2/forecast?lat=35.7&lon=139.7', {}, env);
+    const { days } = await res.json<{ days: ForecastDay[] }>();
+    const now = Date.now() / 1000;
+
+    expect(fetchSpy.mock.calls[0][0]).toContain('/data/2.5/forecast?lat=35.7&lon=139.7');
+    expect(days.map(({ date }) => date)).toEqual(
+      [1, 2, 3, 4].map((day) => localDate(now + day * 24 * HOUR)),
+    );
+
+    for (const day of days) {
+      expect(day).toMatchObject({ icon: '10d', rain_chance: 0.6 });
+      expect(day.temp_max - day.temp_min).toBe(31);
+    }
+  });
+
+  it('asks by city, and takes a place on the equator', async () => {
+    const fetchSpy = stubFetchJson({ list: [], city: { timezone: 0 } });
+    await app.request('/v2/forecast?city=New%20York', {}, env);
+    await app.request('/v2/forecast?lat=0&lon=0', {}, env);
+
+    expect(fetchSpy.mock.calls[0][0]).toContain('q=New%20York');
+    expect(fetchSpy.mock.calls[1][0]).toContain('lat=0&lon=0');
+  });
+
+  it('needs a place, and says when OpenWeather fails', async () => {
+    expect((await app.request('/v2/forecast', {}, env)).status).toBe(400);
+    stubFetch(mock().mockResolvedValue({ ok: false, status: 401 }));
+    expect((await app.request('/v2/forecast?city=London', {}, env)).status).toBe(503);
   });
 });
 

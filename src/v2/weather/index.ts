@@ -4,6 +4,7 @@ import { validator } from 'hono/validator';
 
 import { withWeatherLanguage } from '@/v2/weather/middleware';
 import { OPENWEATHER } from '@/v2/weather/constants';
+import { comingDays, type ForecastResult } from '@/v2/weather/forecast';
 import { safeFetchJson } from '@/util/fetch';
 
 import type { AppEnv } from '@/types';
@@ -24,6 +25,39 @@ const requireCoords = validator('query', (query, c) => {
 
   return { latitude: value.latitude, longitude: value.longitude };
 });
+
+const requirePlace = validator('query', (query, c) => {
+  const value = query as Record<string, string | undefined>;
+  if (value.lat && value.lon) {
+    const latitude = parseFloat(value.lat);
+    const longitude = parseFloat(value.lon);
+
+    if (isNaN(latitude) || isNaN(longitude)) {
+      return c.json({ error: 'Invalid coordinates: `lat` and `lon` must be numbers' }, 400);
+    }
+
+    if (latitude < -90 || latitude > 90) {
+      return c.json({ error: 'Invalid latitude: must be between -90 and 90' }, 400);
+    }
+
+    if (longitude < -180 || longitude > 180) {
+      return c.json({ error: 'Invalid longitude: must be between -180 and 180' }, 400);
+    }
+
+    return { city: value.city, lat: latitude, lon: longitude };
+  }
+
+  if (!value.city) {
+    return c.json({ error: 'Either `city` param or `lat` and `lon` params are required' }, 400);
+  }
+
+  return { city: value.city, lat: undefined, lon: undefined };
+});
+
+const placeQuery = ({ city, lat, lon }: { city?: string; lat?: number; lon?: number }) =>
+  lat !== undefined && lon !== undefined
+    ? `lat=${lat}&lon=${lon}`
+    : `q=${encodeURIComponent(city!)}`;
 
 export default new Hono<AppEnv>()
   .get('/gps', withWeatherLanguage, requireCoords, async (c) => {
@@ -73,52 +107,25 @@ export default new Hono<AppEnv>()
       });
     },
   )
-  .get(
-    '/weather',
-    withWeatherLanguage,
-    validator('query', (query, c) => {
-      const value = query as Record<string, string | undefined>;
-      if (value.lat && value.lon) {
-        const latitude = parseFloat(value.lat);
-        const longitude = parseFloat(value.lon);
+  .get('/weather', withWeatherLanguage, requirePlace, async (c) => {
+    const url = `${OPENWEATHER}/data/2.5/weather?${placeQuery(c.req.valid('query'))}&appid=${c.env.OPENWEATHER_TOKEN}&lang=${c.get('language')}`;
 
-        if (isNaN(latitude) || isNaN(longitude)) {
-          return c.json({ error: 'Invalid coordinates: `lat` and `lon` must be numbers' }, 400);
-        }
+    const data = await safeFetchJson<{ cod?: number | string }>(url, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (data.cod === '404') {
+      return c.json({ error: 'No data. Try another city?' }, 404);
+    }
 
-        if (latitude < -90 || latitude > 90) {
-          return c.json({ error: 'Invalid latitude: must be between -90 and 90' }, 400);
-        }
+    return c.json(data, 200, {
+      'Cache-Control': 'private, max-age=600, stale-while-revalidate=300',
+    });
+  })
+  .get('/forecast', withWeatherLanguage, requirePlace, async (c) => {
+    const url = `${OPENWEATHER}/data/2.5/forecast?${placeQuery(c.req.valid('query'))}&appid=${c.env.OPENWEATHER_TOKEN}&lang=${c.get('language')}`;
+    const data = await safeFetchJson<ForecastResult>(url, { signal: AbortSignal.timeout(5000) });
 
-        if (longitude < -180 || longitude > 180) {
-          return c.json({ error: 'Invalid longitude: must be between -180 and 180' }, 400);
-        }
-
-        return { city: value.city, lat: latitude, lon: longitude };
-      }
-
-      if (!value.city) {
-        return c.json({ error: 'Either `city` param or `lat` and `lon` params are required' }, 400);
-      }
-
-      return { city: value.city, lat: undefined, lon: undefined };
-    }),
-    async (c) => {
-      const { city, lat, lon } = c.req.valid('query');
-      const url =
-        lat && lon
-          ? `${OPENWEATHER}/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${c.env.OPENWEATHER_TOKEN}&lang=${c.get('language')}`
-          : `${OPENWEATHER}/data/2.5/weather?q=${encodeURIComponent(city!)}&appid=${c.env.OPENWEATHER_TOKEN}&lang=${c.get('language')}`;
-
-      const data = await safeFetchJson<{ cod?: number | string }>(url, {
-        signal: AbortSignal.timeout(5000),
-      });
-      if (data.cod === '404') {
-        return c.json({ error: 'No data. Try another city?' }, 404);
-      }
-
-      return c.json(data, 200, {
-        'Cache-Control': 'private, max-age=600, stale-while-revalidate=300',
-      });
-    },
-  );
+    return c.json({ days: comingDays(data, Date.now()) }, 200, {
+      'Cache-Control': 'public, max-age=1800, stale-while-revalidate=1800',
+    });
+  });

@@ -1,0 +1,30 @@
+meta {
+  name: Get Forecast by Coordinates
+  type: http
+  seq: 9
+  tags: [
+    needs-secrets
+  ]
+}
+
+get {
+  url: {{baseUrl}}/v2/forecast?lat=51.5074&lon=-0.1278
+  body: none
+  auth: none
+}
+
+params:query {
+  lat: 51.5074
+  lon: -0.1278
+}
+
+tests {
+  test("status is 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("has four days", function() {
+    expect(res.body.days).to.have.length(4);
+    expect(res.body.days[0]).to.have.keys("date", "icon", "description", "temp_min", "temp_max", "rain_chance");
+  });
+}
