@@ -11,7 +11,13 @@ import sizes from '@/util/sizes';
 import { safeFetchJson } from '@/util/fetch';
 import { CDN, UNSPLASH_API } from '@/constants';
 
-import { getUnsplashImage, NAMED_COLLECTIONS } from '@/v2/images/unsplash';
+import {
+  getCollection,
+  getUnsplashImage,
+  getUnsplashImages,
+  NAMED_COLLECTIONS,
+  searchCollections,
+} from '@/v2/images/unsplash';
 import {
   incrementImageView,
   incrementImageDownload,
@@ -30,6 +36,17 @@ const VALID_QUALITIES_STR = Object.keys(sizes).join(', ');
 const CATEGORIES_KV_KEY = 'v2_image_categories';
 const PHOTOGRAPHERS_KV_KEY = 'v2_image_photographers';
 const KV_TTL = 86400;
+
+const MOST_AT_ONCE = 20;
+const LONGEST_SEARCH = 80;
+const CACHED_FOR_A_DAY = 'public, s-maxage=86400, max-age=3600, stale-while-revalidate=86400';
+
+/** How many images were asked for, or null when `count` is missing and one is returned by itself. */
+const countFrom = (value: string | undefined) => {
+  const wanted = Math.floor(Number(value));
+
+  return value && wanted > 0 ? Math.min(wanted, MOST_AT_ONCE) : null;
+};
 
 type CountRow = { count: number; name: string | null };
 
@@ -129,7 +146,9 @@ export default new Hono<AppEnv>()
         conditions.push(notInList(images.pun, excludeList));
       }
 
-      const data = await db
+      const wanted = countFrom(c.req.query('count'));
+
+      const rows = await db
         .select({
           blurHash: images.blurHash,
           camera: images.camera,
@@ -149,19 +168,20 @@ export default new Hono<AppEnv>()
         .leftJoin(imageAnalytics, eq(images.id, imageAnalytics.imageId))
         .where(conditions.length > 0 ? and(...conditions) : undefined)
         .orderBy(sql`RANDOM()`)
-        .limit(1)
-        .then((rows) => rows[0]);
+        .limit(wanted ?? 1);
 
-      if (!data) {
+      if (rows.length === 0) {
         return c.json({ error: 'No image found' }, 404);
       }
 
       try {
         c.executionCtx.waitUntil(
-          Promise.all([
-            upsertImageView(c.get('db'), data.id),
-            upsertDailyView(c.get('db'), data.id),
-          ]),
+          Promise.all(
+            rows.flatMap(({ id }) => [
+              upsertImageView(c.get('db'), id),
+              upsertDailyView(c.get('db'), id),
+            ]),
+          ),
         );
       } catch {
         // executionCtx unavailable outside Cloudflare Workers runtime
@@ -169,10 +189,11 @@ export default new Hono<AppEnv>()
 
       const format = c.req.header('accept')?.includes('avif') ? 'avif' : 'webp';
       const quality = sizes[c.req.query('quality') ?? ''] ?? 'fhd';
-      const locationData = parseLocationData(data.locationData);
 
-      return c.json(
-        {
+      const found = rows.map((data) => {
+        const locationData = parseLocationData(data.locationData);
+
+        return {
           blur_hash: data.blurHash,
           camera: data.camera,
           category: data.category,
@@ -189,21 +210,42 @@ export default new Hono<AppEnv>()
           photographer: data.photographer,
           pun: data.pun,
           views: data.views ?? 0,
-        },
-        200,
-        { 'Cache-Control': 'no-store' },
-      );
+        };
+      });
+
+      return c.json(wanted ? found : found[0], 200, { 'Cache-Control': 'no-store' });
     },
   )
   .get('/unsplash/topics', async (c) => {
-    const data = await safeFetchJson(`${UNSPLASH_API}/topics?client_id=${c.env.UNSPLASH_TOKEN}`, {
-      cf: { cacheTtl: 86400 },
-      signal: AbortSignal.timeout(5000),
-    });
+    const data = await safeFetchJson(
+      `${UNSPLASH_API}/topics?per_page=30&client_id=${c.env.UNSPLASH_TOKEN}`,
+      {
+        cf: { cacheTtl: 86400 },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
 
     return c.json(data, 200, {
       'Cache-Control': 'public, s-maxage=604800, max-age=86400, stale-while-revalidate=86400',
     });
+  })
+  .get('/unsplash/collections', async (c) => {
+    const text = c.req.query('query')?.trim().toLowerCase().slice(0, LONGEST_SEARCH);
+
+    if (!text) {
+      return c.json({ error: '`query` is required' }, 400);
+    }
+
+    return c.json(await searchCollections(text, c.env), 200, { 'Cache-Control': CACHED_FOR_A_DAY });
+  })
+  .get('/unsplash/collections/:id', async (c) => {
+    const id = c.req.param('id');
+
+    if (!/^[\w-]{1,32}$/.test(id)) {
+      return c.json({ error: 'Invalid collection' }, 400);
+    }
+
+    return c.json(await getCollection(id, c.env), 200, { 'Cache-Control': CACHED_FOR_A_DAY });
   })
   .get(
     '/unsplash',
@@ -246,8 +288,8 @@ export default new Hono<AppEnv>()
         unsplash_query.set('collections', collections.trim());
       }
 
-      if (topics !== undefined) {
-        unsplash_query.set('topics', topics);
+      if (topics?.trim()) {
+        unsplash_query.set('topics', topics.trim());
       }
 
       if (username !== undefined) {
@@ -258,15 +300,16 @@ export default new Hono<AppEnv>()
         unsplash_query.set('exclude', exclude.trim());
       }
 
-      if (!unsplash_query.get('collections')) {
+      if (!unsplash_query.get('collections') && !unsplash_query.get('topics')) {
         unsplash_query.set('collections', Object.values(NAMED_COLLECTIONS).join(','));
       }
 
-      const data = await getUnsplashImage(
-        unsplash_query,
-        c.req.query('quality') ?? 'normal',
-        c.env,
-      );
+      const quality = c.req.query('quality') ?? 'normal';
+      const wanted = countFrom(c.req.query('count'));
+
+      const data = wanted
+        ? await getUnsplashImages(unsplash_query, quality, wanted, c.env)
+        : await getUnsplashImage(unsplash_query, quality, c.env);
 
       return c.json(data, 200, { 'Cache-Control': 'no-store' });
     },
