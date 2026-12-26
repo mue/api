@@ -30,11 +30,11 @@
   "dependencies": {
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.4"
+    "hono": "^5.0.5"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@types/bun": "^1.5.0",
     "@usebruno/cli": "^4.4.0",
     "oxfmt": "^0.84.0",
