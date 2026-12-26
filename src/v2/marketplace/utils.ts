@@ -322,7 +322,7 @@ export function applySorting<T extends ManifestItem>(items: T[], query: SortQuer
       default:
         break;
     }
-  
+
     return sortOrder === 'asc' ? -comparison : comparison;
   });
 

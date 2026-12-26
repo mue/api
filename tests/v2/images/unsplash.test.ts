@@ -59,14 +59,14 @@ beforeEach(() => {
 
 afterEach(() => mock.restore());
 
-const get = async (path: string) => {
+const get = async <T = unknown>(path: string) => {
   const res = await app.request(`/v2/images${path}`, {}, env);
-  return { status: res.status, body: (await res.json()) as any };
+  return { status: res.status, body: (await res.json()) as T };
 };
 
 describe('GET /v2/images/unsplash', () => {
   it('returns one image by itself, from the usual collections', async () => {
-    const { body } = await get('/unsplash');
+    const { body } = await get<{ photographer: string }>('/unsplash');
 
     expect(body.photographer).toBe('Ada');
     expect(asked[0]!.searchParams.get('collections')).toContain('SxeKQtPuR0U');
@@ -87,7 +87,9 @@ describe('GET /v2/images/unsplash', () => {
   });
 
   it('mixes topics and collections when both are chosen', async () => {
-    const { body } = await get('/unsplash?topics=nature&collections=abc&count=10');
+    const { body } = await get<Array<{ id: string }>>(
+      '/unsplash?topics=nature&collections=abc&count=10',
+    );
     const ids = body.map(({ id }: { id: string }) => id.split('-')[0]);
 
     expect(new Set(ids)).toEqual(new Set(['nature', 'abc']));
@@ -124,7 +126,9 @@ describe('GET /v2/images/unsplash/collections', () => {
   });
 
   it('looks up one collection, and refuses anything that is not an id', async () => {
-    expect((await get('/unsplash/collections/abc')).body.title).toBe('Misty forests');
+    expect((await get<{ title: string }>('/unsplash/collections/abc')).body.title).toBe(
+      'Misty forests',
+    );
     expect((await get('/unsplash/collections/a%2Fb')).status).toBe(400);
   });
 });
@@ -139,9 +143,9 @@ describe('GET /v2/images/random', () => {
   });
 
   it('returns one image by itself, or a list when a count is given', async () => {
-    expect((await get('/random')).body.category).toBe('plants');
+    expect((await get<{ category: string }>('/random')).body.category).toBe('plants');
 
-    const { body } = await get('/random?count=2&exclude=1');
+    const { body } = await get<Array<{ id: string }>>('/random?count=2&exclude=1');
 
     expect(body.map(({ id }: { id: string }) => id).sort()).toEqual(['b', 'c']);
   });

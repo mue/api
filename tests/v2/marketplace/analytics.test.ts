@@ -43,7 +43,6 @@ describe.each([
     expect(res.status).toBe(200);
     expect(rows()).toEqual([
       expect.objectContaining({ item_id: 'haiku', category: 'quote_packs' }),
-
     ]);
   });
 
