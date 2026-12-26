@@ -370,7 +370,7 @@ describe('resolveIdentifier', () => {
 });
 
 // ---------------------------------------------------------------------------
-// getManifest, getSearchIndex, getStats — manifest structure validation
+// getManifest, getSearchIndex, getStats: manifest structure validation
 // ---------------------------------------------------------------------------
 
 afterEach(() => {
@@ -446,7 +446,7 @@ describe('getStats', () => {
 });
 
 // ---------------------------------------------------------------------------
-// getManifestCached — request-scope + KV caching
+// getManifestCached: request-scope + KV caching
 // ---------------------------------------------------------------------------
 
 function makeContext(overrides: { env?: object; executionCtx?: object } = {}) {
@@ -526,7 +526,7 @@ describe('getManifestCached', () => {
 });
 
 // ---------------------------------------------------------------------------
-// applySorting — date optimisation regression tests
+// applySorting: date optimisation regression tests
 // ---------------------------------------------------------------------------
 
 describe('applySorting date fields', () => {

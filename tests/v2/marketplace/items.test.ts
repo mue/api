@@ -55,6 +55,7 @@ describe('GET /v2/marketplace/items/:category', () => {
   it('lists every category for `all`', async () => {
     const res = await app.request('/v2/marketplace/items/all', {}, env);
     const body = await res.json<ItemsResponse>();
+
     expect(body.data.map((item) => item.name)).toEqual(['coastal', 'haiku', 'dark', 'mountain']);
     expect(body.meta).toMatchObject({ total: 4, page: 1, per_page: 20, total_pages: 1 });
   });
@@ -65,6 +66,7 @@ describe('GET /v2/marketplace/items/:category', () => {
       {},
       env,
     );
+
     const body = await res.json<ItemsResponse>();
     expect(body.data.map((item) => item.name)).toEqual(['haiku', 'dark', 'coastal']);
   });
@@ -117,6 +119,7 @@ describe('collections and curators', () => {
 
   it('proxies the featured list', async () => {
     stubFetchJson({ items: ['photo_packs/coastal'] });
+
     const res = await app.request('/v2/marketplace/featured', {}, env);
     expect(await res.json()).toEqual({ data: { items: ['photo_packs/coastal'] } });
   });
@@ -126,6 +129,7 @@ describe('GET /v2/marketplace/random', () => {
   it('returns up to `count` distinct items from a category', async () => {
     const res = await app.request('/v2/marketplace/random/photo_packs?count=5', {}, env);
     const body = await res.json<{ data: { name: string }[] }>();
+
     expect(body.data.map((item) => item.name).sort()).toEqual(['coastal', 'mountain']);
   });
 
@@ -153,6 +157,7 @@ describe('include_analytics with many items', () => {
       {},
       env,
     );
+
     const body = await res.json<{ data: Record<string, unknown>[] }>();
     expect(body.data.find((item) => item.name === 'pack-149')).toMatchObject({ views: 9 });
     expect(body.data.find((item) => item.name === 'pack-0')).toMatchObject({ views: 0 });

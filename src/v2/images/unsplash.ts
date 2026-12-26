@@ -103,7 +103,6 @@ export const getUnsplashImage = async (query: URLSearchParams, quality: string, 
   return describe(selected, quality, env);
 };
 
-/** Unsplash only takes topics or collections, so someone who picked both gets some of each. */
 function splitSources(query: URLSearchParams): [URLSearchParams, ...URLSearchParams[]] {
   if (!query.get('topics') || !query.get('collections')) {
     return [query];

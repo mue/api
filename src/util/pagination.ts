@@ -12,6 +12,7 @@ export default function paginate<T>(data: T[], query: Record<string, string | un
     if (Number.isNaN(limit) || limit <= 0) {
       throw new HTTPException(400, { message: '`limit` must be a positive integer' });
     }
+
     if (Number.isNaN(offset) || offset < 0) {
       throw new HTTPException(400, { message: '`offset` must be a non-negative integer' });
     }

@@ -113,6 +113,7 @@ export default new Hono<AppEnv>()
     const data = await safeFetchJson<{ cod?: number | string }>(url, {
       signal: AbortSignal.timeout(5000),
     });
+
     if (data.cod === '404') {
       return c.json({ error: 'No data. Try another city?' }, 404);
     }

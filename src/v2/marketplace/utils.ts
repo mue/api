@@ -100,7 +100,6 @@ export async function getManifestCached(c: Context<AppEnv>): Promise<Manifest> {
   return manifest;
 }
 
-// Mue 7.x can't install widgets, so lists that mix categories only have them when asked for.
 export function wantsWidgets(c: Context<AppEnv>): boolean {
   return c.get('version') === 2 && (c.req.query('features') ?? '').split(',').includes('widgets');
 }
@@ -136,13 +135,11 @@ export function withoutWidgets(manifest: Manifest): Manifest {
   };
 }
 
-// the manifest for lists that mix categories
 export async function getMixedManifest(c: Context<AppEnv>): Promise<Manifest> {
   const manifest = await getManifestCached(c);
   return wantsWidgets(c) ? manifest : withoutWidgets(manifest);
 }
 
-// the manifest for requests that name an item or a category, which v1 never had widgets in
 export async function getNamedManifest(c: Context<AppEnv>): Promise<Manifest> {
   const manifest = await getManifestCached(c);
   return c.get('version') === 2
@@ -176,7 +173,6 @@ export async function getStats() {
   return stats;
 }
 
-// manifest categories are looked up by request input, so allow any string key
 export function getCategory(
   manifest: Manifest,
   category: string,
@@ -298,20 +294,21 @@ export function applySorting<T extends ManifestItem>(items: T[], query: SortQuer
   const sortField = query.sort || 'newest';
   const sortOrder = query.order || 'desc';
 
-  // Pre-compute date keys once (O(n)) so the comparator runs on plain numbers (O(n log n))
-  // instead of allocating a new Date object on every comparison.
   if (['newest', 'oldest', 'updated'].includes(sortField)) {
     const dateField = sortField === 'updated' ? 'updated_at' : 'created_at';
     const keyed = items.map((item) => [item, Date.parse(item[dateField])] as const);
+
     keyed.sort(([, aTs], [, bTs]) => {
       const comparison = sortField === 'oldest' ? aTs - bTs : bTs - aTs;
       return sortOrder === 'asc' ? -comparison : comparison;
     });
+
     return keyed.map(([item]) => item);
   }
 
   const sorted = [...items].sort((a, b) => {
     let comparison = 0;
+
     switch (sortField) {
       case 'name':
         comparison = (a.display_name ?? '').localeCompare(b.display_name ?? '');
@@ -325,6 +322,7 @@ export function applySorting<T extends ManifestItem>(items: T[], query: SortQuer
       default:
         break;
     }
+  
     return sortOrder === 'asc' ? -comparison : comparison;
   });
 

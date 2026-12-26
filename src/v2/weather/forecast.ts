@@ -17,11 +17,9 @@ export interface ForecastDay {
   rain_chance: number;
 }
 
-// OpenWeather answers with 120 hours, which always holds this many whole days after today.
 const DAYS = 4;
 const MIDDAY = 12;
 
-// Sums up the 3-hour steps into one entry per day, by the calendar of the place itself.
 export function comingDays({ list, city }: ForecastResult, now: number): ForecastDay[] {
   const localTime = (seconds: number) => new Date((seconds + city.timezone) * 1000);
   const dateOf = (seconds: number) => localTime(seconds).toISOString().slice(0, 10);

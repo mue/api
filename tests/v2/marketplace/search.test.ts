@@ -36,6 +36,7 @@ describe('GET /v2/marketplace/search', () => {
     stubFetchJson(index);
     const res = await app.request('/v2/marketplace/search?q=ocean', {}, env);
     const body = await res.json<{ data: { name: string; score: number }[]; meta: unknown }>();
+
     expect(body.data.map((item) => item.name)).toEqual([
       'by-title',
       'by-keyword',
@@ -50,6 +51,7 @@ describe('GET /v2/marketplace/search', () => {
     stubFetchJson(index);
     const res = await app.request('/v2/marketplace/search?query=ocean%20waves', {}, env);
     const body = await res.json<{ data: { name: string; score: number }[] }>();
+
     expect(body.data[0]).toMatchObject({ name: 'by-title', score: 20 });
   });
 
@@ -57,6 +59,7 @@ describe('GET /v2/marketplace/search', () => {
     stubFetchJson(index);
     const res = await app.request('/v2/marketplace/search?q=ocean&per_page=2&page=2', {}, env);
     const body = await res.json<{ data: { name: string }[]; meta: unknown }>();
+
     expect(body.data.map((item) => item.name)).toEqual(['by-tag', 'by-author']);
     expect(body.meta).toMatchObject({ page: 2, per_page: 2, total_pages: 3, has_more: true });
   });
@@ -112,6 +115,7 @@ describe('POST /v2/marketplace/batch', () => {
   it('reports items whose data cannot be fetched', async () => {
     serveManifest(env, manifest);
     stubFetch(mock().mockRejectedValue(new Error('down')));
+
     const res = await batch({ ids: ['id-coastal'] });
     const body = await res.json<{ data: unknown[] }>();
     expect(body.data).toEqual([{ id: 'id-coastal', error: 'Failed to fetch' }]);

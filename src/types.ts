@@ -22,7 +22,6 @@ export interface AppEnv {
   };
 }
 
-// Shapes of the data published by mue/marketplace; only the fields the API reads are typed.
 export interface ManifestItem {
   id: string;
   name: string;
@@ -52,7 +51,6 @@ export type PackCategory = 'preset_settings' | 'photo_packs' | 'quote_packs';
 export type ItemCategory = PackCategory | 'widgets';
 
 export interface Manifest extends Record<PackCategory, Record<string, ManifestItem>> {
-  // missing from manifests built before widgets existed
   widgets?: Record<string, ManifestItem>;
   collections: Record<string, ManifestCollection>;
   curators: Record<string, string[]>;

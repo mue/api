@@ -5,7 +5,7 @@ import paginate from '@/util/pagination';
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const data = range(10); // [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-describe('paginate — no-op cases', () => {
+describe('paginate: no-op cases', () => {
   it('returns data unchanged when query is empty', () => {
     expect(paginate(data, {})).toEqual(data);
   });
@@ -19,7 +19,7 @@ describe('paginate — no-op cases', () => {
   });
 });
 
-describe('paginate — correct slicing', () => {
+describe('paginate: correct slicing', () => {
   it('slices from offset with limit', () => {
     expect(paginate(data, { offset: '2', limit: '3' })).toEqual([2, 3, 4]);
   });
@@ -37,7 +37,7 @@ describe('paginate — correct slicing', () => {
   });
 });
 
-describe('paginate — validation errors', () => {
+describe('paginate: validation errors', () => {
   it('throws 400 when offset given without limit', () => {
     expect(() => paginate(data, { offset: '2' })).toThrow(HTTPException);
     expect(() => paginate(data, { offset: '2' })).toThrow(expect.objectContaining({ status: 400 }));

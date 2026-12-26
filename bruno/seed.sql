@@ -1,4 +1,3 @@
--- Minimal rows for running the Bruno collection against a local database.
 INSERT OR IGNORE INTO images (id, camera, category, colour, location_data, location_name, photographer, pun, version, blur_hash)
 VALUES
   ('f358ea3f462c42a3bc0acdfea88816a4', 'Canon EOS R5', 'landscapes', '#4a6b8a', '{"latitude":51.5,"longitude":-0.12}', 'London, UK', 'Test Photographer', 1000, 1, 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'),

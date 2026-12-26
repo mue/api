@@ -41,19 +41,17 @@ const MOST_AT_ONCE = 20;
 const LONGEST_SEARCH = 80;
 const CACHED_FOR_A_DAY = 'public, s-maxage=86400, max-age=3600, stale-while-revalidate=86400';
 
-/** How many images were asked for, or null when `count` is missing and one is returned by itself. */
 const countFrom = (value: string | undefined) => {
   const wanted = Math.floor(Number(value));
-
   return value && wanted > 0 ? Math.min(wanted, MOST_AT_ONCE) : null;
 };
 
 type CountRow = { count: number; name: string | null };
 
-/** The database holds both `{"latitude":1,"longitude":2}` and plain `1,2`. */
 function parseLocationData(value: string | null) {
   if (!value) return null;
   if (value.startsWith('{')) return JSON.parse(value);
+
   const [latitude, longitude] = value.split(',').map(Number);
   return { latitude, longitude };
 }
@@ -127,6 +125,7 @@ export default new Hono<AppEnv>()
       const conditions: SQL[] = [];
 
       const categoriesParam = c.req.query('categories');
+
       if (categoriesParam) {
         const allowed = await getCachedRows(c, CATEGORIES_KV_KEY, () =>
           db
@@ -135,8 +134,10 @@ export default new Hono<AppEnv>()
             .groupBy(images.category)
             .orderBy(desc(count())),
         );
+
         const allowedNames = new Set(allowed.map((row) => row.name));
         const requestedCategories = categoriesParam.split(',').filter((c) => allowedNames.has(c));
+
         if (requestedCategories.length > 0) {
           conditions.push(inArray(images.category, requestedCategories));
         }

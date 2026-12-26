@@ -43,11 +43,13 @@ describe.each([
     expect(res.status).toBe(200);
     expect(rows()).toEqual([
       expect.objectContaining({ item_id: 'haiku', category: 'quote_packs' }),
+
     ]);
   });
 
   it('returns 404 for an unknown item and records nothing', async () => {
     const res = await post(`/v2/marketplace/item/photo_packs/missing/${action}`);
+
     expect(res.status).toBe(404);
     expect(rows()).toHaveLength(0);
   });
@@ -79,6 +81,7 @@ describe('GET /v2/marketplace/trending', () => {
   it('orders items by weighted score and drops items missing from the manifest', async () => {
     const res = await app.request('/v2/marketplace/trending', {}, env);
     const body = await res.json<{ data: { name: string; downloads: number }[]; meta: unknown }>();
+
     expect(body.data.map((item) => item.name)).toEqual(['haiku', 'mountain', 'coastal']);
     expect(body.data[0].downloads).toBe(10);
     expect(body.meta).toEqual({ total: 3 });
@@ -87,6 +90,7 @@ describe('GET /v2/marketplace/trending', () => {
   it('filters by category', async () => {
     const res = await app.request('/v2/marketplace/trending?category=photo_packs', {}, env);
     const body = await res.json<{ data: { name: string }[] }>();
+
     expect(body.data.map((item) => item.name)).toEqual(['mountain', 'coastal']);
   });
 
@@ -105,6 +109,7 @@ describe('GET /v2/marketplace/recent', () => {
 
   it('returns recent items, filtered by category and limited', async () => {
     stubFetchJson({ recent_items: recent });
+
     const res = await app.request('/v2/marketplace/recent?category=photo_packs&limit=1', {}, env);
     expect(await res.json()).toEqual({ data: [recent[0]], meta: { total: 2 } });
   });
@@ -113,6 +118,7 @@ describe('GET /v2/marketplace/recent', () => {
 describe('GET /v2/marketplace/stats', () => {
   it('returns the published global stats', async () => {
     stubFetchJson({ total_items: 4, recent_items: [] });
+
     const res = await app.request('/v2/marketplace/stats/global', {}, env);
     expect(await res.json()).toEqual({ data: { total_items: 4, recent_items: [] } });
   });
@@ -120,6 +126,7 @@ describe('GET /v2/marketplace/stats', () => {
   it('summarises a category', async () => {
     const res = await app.request('/v2/marketplace/stats/category/photo_packs', {}, env);
     const body = await res.json<{ data: Record<string, unknown> }>();
+
     expect(body.data).toMatchObject({ authors: 2, category: 'photo_packs', languages: ['en'] });
     expect((body.data.recent_items as { name: string }[]).map((item) => item.name)).toEqual([
       'coastal',
@@ -129,6 +136,7 @@ describe('GET /v2/marketplace/stats', () => {
 
   it('returns 404 for an invalid category', async () => {
     const res = await app.request('/v2/marketplace/stats/category/collections', {}, env);
+
     expect(res.status).toBe(404);
   });
 });

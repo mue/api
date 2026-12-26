@@ -18,7 +18,6 @@ import type { AppEnv } from '@/types';
 
 const app = new Hono<AppEnv>();
 
-// Share links keep the setup after the #, which browsers don't send but do carry across a redirect.
 app.use('*', async (c, next) => {
   if (new URL(c.req.url).hostname === SHARE_HOST) {
     return c.redirect(SHARE_PAGE);

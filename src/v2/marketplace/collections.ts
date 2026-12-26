@@ -49,6 +49,7 @@ export async function getCollections(c: Context<AppEnv>) {
     const { items, ...collectionWithoutItems } = collection;
     return collectionWithoutItems;
   });
+
   return c.json({ data: paginate(collections, c.req.query()) });
 }
 
@@ -84,5 +85,6 @@ export async function getFeatured(c: Context<AppEnv>) {
     cf: { cacheTtl: 3600 },
     signal: AbortSignal.timeout(5000),
   });
+
   return c.json({ data });
 }

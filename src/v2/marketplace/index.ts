@@ -51,6 +51,7 @@ export default new Hono<AppEnv>()
     '/random/:category',
     validator('query', (query, c) => {
       const value = query as Record<string, string | undefined>;
+
       if (
         value.count !== undefined &&
         (isNaN(parseInt(value.count)) || parseInt(value.count) < 1)

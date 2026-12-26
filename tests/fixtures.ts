@@ -15,7 +15,6 @@ const item = (
   ...overrides,
 });
 
-// a small but complete marketplace manifest
 export const manifest = {
   _id_index: {
     'id-coastal': 'photo_packs/coastal',

@@ -45,7 +45,6 @@ const withWidgets = {
   },
 };
 
-// the published manifest counts the items of a collection
 const plain = {
   ...manifest,
   collections: { 'mue-picks': { ...manifest.collections['mue-picks'], item_count: 2 } },
@@ -63,7 +62,7 @@ const published = {
 };
 
 type Listed = { id: string; name: string; type?: string };
-// oxlint-disable-next-line typescript/no-explicit-any -- answers differ by path
+// oxlint-disable-next-line typescript/no-explicit-any
 type Body = { data: any; meta: { total: number } };
 
 let env: ReturnType<typeof createEnv>['env'];
@@ -116,7 +115,6 @@ describe('answers for people who can’t add widgets', () => {
     const now = await get(path);
     serveManifest(env, plain);
 
-    // v2 knows the category even when the manifest doesn't have it yet
     expect(now).toEqual(await get(path));
   });
 
@@ -204,6 +202,7 @@ describe('asking for widgets by name', () => {
     '/v2/marketplace/recent?category=widgets',
   ])('GET %s needs no opt in', async (path) => {
     const { status, body } = await get(path);
+
     expect(status).toBe(200);
     expect(ids(body.data)).toContain('id-crypto');
   });
