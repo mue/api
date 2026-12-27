@@ -1,4 +1,4 @@
-![Photos, quotes and weather. A JSON answer from the API beside the photo it describes, of a viaduct in Knaresborough](.github/banner.webp)
+![Mue banner](.github/banner.webp)
 
 <h1 align="center">Mue API</h1>
 
@@ -10,7 +10,7 @@
   <a href="https://discord.gg/zv8C9F8">Discord</a>
 </p>
 
-[Mue](https://github.com/mue/mue), [Mue Desktop](https://github.com/mue/desktop) and the [CLI](https://github.com/mue/cli) get their photos and quotes here. It also passes on requests to services such as weather and Unsplash, so that they see Mue instead of the people using it, and keys stay out of the extension.
+This API is used by [Mue](https://github.com/mue/mue), [Mue Desktop](https://github.com/mue/desktop) and the [CLI](https://github.com/mue/cli) for photos, marketplace items and quotes. It additionally contains proxies for services such as Unsplash to keep API keys and tracking outside of Mue.
 
 ## Usage
 
@@ -19,20 +19,20 @@ curl "https://api.muetab.com/v2/images/random?quality=high"
 curl https://api.muetab.com/v2/quotes/random
 ```
 
-The [documentation](https://muetab.com/docs/api/introduction) has every route, the rate limits and what you may use the photos for.
+The [documentation](https://muetab.com/docs/api/introduction) explains every route, the rate limits and rules for photo usage.
 
 ## Development
 
-You need [Bun](https://bun.sh).
+Requirements: [Bun](https://bun.sh)
 
 ```bash
 bun install
-bun run db:setup:local   # apply migrations and seed the local database (once)
-bun run dev              # local server on http://localhost:8787
-bun test                 # unit and route tests
-bun run lint             # oxlint
-bun run format           # oxfmt
-bun run typecheck        # tsc
+bun run db:setup:local   # appliees migrations and seeds the local database
+bun run dev              # starts local server on http://localhost:8787
+bun test                 # runs unit and route tests
+bun run lint
+bun run format
+bun run typecheck
 bun run test:e2e         # Bruno collection against the local server (needs `bun run dev`)
 bun run test:e2e:all     # also the requests needing API tokens (needs a .dev.vars)
 ```
@@ -85,4 +85,4 @@ Pull requests are welcome. Read the [contributing guidelines](https://github.com
 
 ## License
 
-[MIT](LICENSE) © The Mue Authors
+[MIT](LICENSE)
