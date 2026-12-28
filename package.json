@@ -33,7 +33,7 @@
     "hono": "^5.0.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@supabase/supabase-js": "^2.121.0",
     "@types/bun": "^1.5.0",
     "@usebruno/cli": "^4.4.0",
