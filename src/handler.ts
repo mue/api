@@ -20,7 +20,7 @@ const app = new Hono<AppEnv>();
 
 app.use('*', async (c, next) => {
   if (new URL(c.req.url).hostname === SHARE_HOST) {
-    return c.redirect(SHARE_PAGE);
+    return c.redirect(`${SHARE_PAGE}${new URL(c.req.url).search}`);
   }
 
   await next();

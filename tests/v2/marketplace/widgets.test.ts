@@ -234,14 +234,14 @@ describe('asking for widgets by name', () => {
 });
 
 describe('share.muetab.com', () => {
-  it.each(['https://share.muetab.com/', 'https://share.muetab.com/any/path?with=query'])(
-    'sends %s to the share page',
-    async (url) => {
-      const res = await app.request(url, {}, env);
-      expect(res.status).toBe(302);
-      expect(res.headers.get('Location')).toBe('https://muetab.com/share');
-    },
-  );
+  it.each([
+    ['https://share.muetab.com/', 'https://muetab.com/share'],
+    ['https://share.muetab.com/any/path?see=1abc', 'https://muetab.com/share?see=1abc'],
+  ])('sends %s to the share page', async (url, page) => {
+    const res = await app.request(url, {}, env);
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe(page);
+  });
 
   it('leaves the API’s own addresses alone', async () => {
     const res = await app.request('https://api.muetab.com/v2/marketplace/items/all', {}, env);
